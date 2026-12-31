@@ -1,0 +1,19 @@
+name: ipa
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          unzip -qo '*.zip' && cd PacketLab
+          brew install xcodegen && xcodegen
+          xcodebuild -project PacketLab.xcodeproj -scheme PacketLab -configuration Release -sdk iphoneos -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build
+          mkdir Payload && cp -R dd/Build/Products/Release-iphoneos/PacketLab.app Payload/
+          codesign -f -s - --entitlements Tunnel/Tunnel.entitlements Payload/PacketLab.app/PlugIns/Tunnel.appex
+          codesign -f -s - --entitlements App/App.entitlements Payload/PacketLab.app
+          zip -qr PacketLab-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: PacketLab/PacketLab-unsigned.ipa
